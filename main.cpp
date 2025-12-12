@@ -12,7 +12,7 @@ int main() {
     cout << "   SISTEMA LINHA 0.339 - SIMULADOR" << endl;
     cout << "==================================" << endl;
 
-    // 1. Pergunta o horário logo no início
+   
     definirHorarioUsuario();
 
     int usuarioOnde = obterParadaInicial();
@@ -27,7 +27,7 @@ int main() {
             calcularRota(grafo, opcao, usuarioOnde);
         } 
         else if (opcao == 4) {
-            // Opção extra para mudar o horário sem reiniciar
+            
             definirHorarioUsuario();
         }
         else if (opcao != 0) {

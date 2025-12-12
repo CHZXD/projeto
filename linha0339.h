@@ -1,10 +1,11 @@
+
 #ifndef LINHA0339_H
 #define LINHA0339_H
 
 #include <string>
 #include <vector>
 
-// Atualizado para 11 para incluir EPTG e EPIG
+
 #define NUM_PARADAS 11 
 
 struct SegmentoRota {

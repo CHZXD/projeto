@@ -1,24 +1,22 @@
 #include <iostream>
 #include <vector>
 #include <string>
-#include <limits>
 #include <algorithm>
 #include <fstream>
 #include <cstdlib>
-#include <iomanip>
 #include <cmath>
 
 #include "linha0339.h"
 
 using namespace std;
 
-// --- CONFIGURAÇÃO DA API ---
+
 const string API_TOKEN = "pk.2796d23d220d9ca3b361c817f58a9664"; 
 
-// --- VARIÁVEL GLOBAL DE TEMPO ---
+
 double HORA_SIMULADA = 12.0; 
 
-// --- DADOS ---
+
 const string NOMES_PARADAS[NUM_PARADAS] = {
     "Terminal Setor P Sul",       // 0
     "Av. Helio Prates",           // 1
@@ -28,16 +26,23 @@ const string NOMES_PARADAS[NUM_PARADAS] = {
     "Setor Hoteleiro Norte",      // 5
     "L2 Norte",                   // 6
     "UnB - ICC Norte",            // 7
-    "Terminal Asa Norte",         // 8
-    "EPTG (Via Florida Mall)",    // 9
-    "EPIG / Sudoeste"             // 10
+    "Terminal Asa Norte",         // 8 
+    "EPTG (Via Florida Mall)",    // 9 
+    "EPIG / Sudoeste"             // 10 
 };
 
 const Coordenada COORDENADAS_PARADAS[NUM_PARADAS] = {
-    {-15.8456, -48.1123}, {-15.8130, -48.0650}, {-15.7950, -47.9900}, 
-    {-15.7900, -47.9400}, {-15.7895, -47.8920}, {-15.7870, -47.8850}, 
-    {-15.7700, -47.8750}, {-15.7630, -47.8700}, {-15.7480, -47.8800},
-    {-15.8250, -47.9800}, {-15.8000, -47.9200}
+    {-15.8456, -48.1123}, // 0
+    {-15.8130, -48.0650}, // 1
+    {-15.7950, -47.9900}, // 2
+    {-15.7900, -47.9400}, // 3
+    {-15.7895, -47.8920}, // 4
+    {-15.7870, -47.8850}, // 5
+    {-15.7700, -47.8750}, // 6
+    {-15.7630, -47.8700}, // 7
+    {-15.7480, -47.8800}, // 8 - Terminal Asa Norte
+    {-15.8250, -47.9800}, // 9 - EPTG
+    {-15.8000, -47.9200}  // 10 - EPIG
 };
 
 // --- FUNÇÕES AUXILIARES ---
@@ -47,7 +52,7 @@ void definirHorarioUsuario() {
     cout << "      CONFIGURACAO DE TEMPO       " << endl;
     cout << "==================================" << endl;
     cout << "O onibus opera das 05:30 as 21:30." << endl;
-    cout << "Exemplos: 7.5 (07:30) | 12.0 (12:00) | 18.25 (18:15)" << endl;
+    cout << "Exemplos: 5.5 (05:30) | 12.0 (12:00) | 18.25 (18:15)" << endl;
     
     while (true) {
         cout << "Que horas sao na simulacao? ";
@@ -62,6 +67,7 @@ int obterParadaInicial() {
     cout << "\n==================================" << endl;
     cout << "   ESCOLHA SEU PONTO DE PARTIDA   " << endl;
     cout << "==================================" << endl;
+    // Ajustado para mostrar até a UnB (7) no menu
     for (int i = 0; i <= 7; ++i) cout << " [" << i << "] " << NOMES_PARADAS[i] << endl;
     cout << "----------------------------------" << endl;
     cout << "Digite o numero da parada: ";
@@ -76,29 +82,27 @@ bool ehHorarioDePico() {
     return picoManha || picoTarde;
 }
 
-// --- CÁLCULO DE TEMPO REAL (REDUZIDO EM ~10%) ---
+//tempo real
 double calcularTempoRealDoSegmento(const SegmentoRota& s) {
     double tempoBase = s.tempoMinPadrao;
 
-    // Fora de pico: Removemos a "gordura" de 10%. Agora é o tempo base puro.
+    // Fora de pico: tempo normal
     if (!ehHorarioDePico()) return tempoBase * 1.0; 
 
-    // --- PICO (AJUSTADO) ---
+    // --- PICO ---
 
     // 1. Estrutural Travada
-    // Reduzido de x4.0 para x3.5 (Ainda é lento, mas menos exagerado)
     if (s.idParadaOrigem == 2 && s.idParadaDestino == 3) {
         return tempoBase * 3.5; 
     }
 
-    // 2. EPTG (Faixa Azul)
-    // Mantido rápido (x0.7), pois a faixa exclusiva realmente flui bem.
+    // 2. EPTG (Faixa exclusiva)
     if ((s.idParadaOrigem == 1 && s.idParadaDestino == 9) || 
         (s.idParadaOrigem == 9 && s.idParadaDestino == 10)) {
         return tempoBase * 0.7; 
     }
 
-    // Outros trechos no pico: Reduzido de 1.3 para 1.2 (20% de atraso apenas)
+    // Outros trechos no pico
     return tempoBase * 1.2;
 }
 
@@ -122,32 +126,26 @@ double pesoInteligente(const SegmentoRota& s) {
     return custo;
 }
 
-// --- DADOS DO GRAFO (TEMPOS BASE REDUZIDOS) ---
+// --- DADOS DO GRAFO ---
 void carregarDadosDoTrajeto(vector<SegmentoRota>& segmentos) {
-    // 1. P Sul -> Helio Prates (De 20 para 18 min)
-    segmentos.push_back({0, 1, 8.5, 18.0}); 
+    // 1. P Sul -> Helio Prates
+    segmentos.push_back({0, 1, 8.5, 18.0}); //8.5km / 18min
 
-    // --- CAMINHO A: VIA ESTRUTURAL (Base Reduzida) ---
-    // Helio Prates -> Estrutural (De 15 para 13 min)
-    segmentos.push_back({1, 2, 8.0, 13.0});  
-    // Estrutural -> Cruzeiro (De 10 para 9 min - Fluxo contínuo)
-    segmentos.push_back({2, 3, 6.0, 9.0});   
-    // Cruzeiro -> Eixo (De 5 para 4.5 min)
-    segmentos.push_back({3, 4, 3.0, 4.5});   
+    // --- CAMINHO A: VIA ESTRUTURAL ---
+    segmentos.push_back({1, 2, 8.0, 13.0}); // 8.0km / 13min
+    segmentos.push_back({2, 3, 6.0, 9.0});  // 6.0km / 9min
+    segmentos.push_back({3, 4, 3.0, 4.5});  // 3.0km / 4.5min
 
-    // --- CAMINHO B: VIA EPTG (Base Reduzida) ---
-    // Helio Prates -> EPTG (De 18 para 16 min)
+    // --- CAMINHO B: VIA EPTG ---
     segmentos.push_back({1, 9, 6.5, 16.0});   
-    // EPTG -> EPIG (De 15 para 13.5 min)
     segmentos.push_back({9, 10, 7.0, 13.5});  
-    // EPIG -> Eixo (De 9 para 8 min)
     segmentos.push_back({10, 4, 2.5, 8.0});   
 
     // --- CONEXÕES GERAIS ---
     segmentos.push_back({2, 4, 11.0, 22.0}); // Estrutural Direta
-    segmentos.push_back({4, 5, 2.0, 5.0});   // Eixo -> SHN (De 6 para 5)
-    segmentos.push_back({5, 6, 3.5, 9.0});   // SHN -> L2 (De 10 para 9)
-    segmentos.push_back({6, 7, 2.0, 4.5});   // L2 -> UnB (De 5 para 4.5)
+    segmentos.push_back({4, 5, 2.0, 5.0});   // Eixo -> SHN
+    segmentos.push_back({5, 6, 3.5, 9.0});   // SHN -> L2
+    segmentos.push_back({6, 7, 2.0, 4.5});   // L2 -> UnB
 }
 
 // --- EXPORTAR ---
@@ -175,7 +173,6 @@ void exportarParaHTML(const vector<int>& caminhoCalculado, double tempoTotal, st
     }
 
     arquivo << "<p><strong>Modo:</strong> " << tipoRota << "</p>";
-    
     arquivo << "<p style='font-size: 1.2em;'><strong>Tempo Realista:</strong> " << (int)tempoTotal << " min</p>";
 
     bool usouEPTG = false;
@@ -205,7 +202,7 @@ void exportarParaHTML(const vector<int>& caminhoCalculado, double tempoTotal, st
     #endif
 }
 
-// --- ALGORITMO DIJKSTRA ---
+//  DIJKSTRA 
 void calcularPercursoMinimo(const vector<SegmentoRota>& segmentos, int inicio, string nomeRota, double (*funcPeso)(const SegmentoRota&)) {
     int destino = 7; 
     vector<double> dist(NUM_PARADAS, 99999.0);
